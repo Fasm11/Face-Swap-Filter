@@ -348,10 +348,10 @@ def _face_mask(size=128):
     An oval instead of a square, so the smeared corners (hair, background) are never shown, and the forehead fades out
     because the hairline is different on everyone."""
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    edge = np.sqrt(((xx - 64) / 50) ** 2 + ((yy - 70) / 56) ** 2)  # 1.0 on the oval's rim
-    oval = np.clip((1.0 - edge) / 0.3, 0, 1)  # solid inside, soft over the outer 30%
+    edge = np.sqrt(((xx - 64) / 44) ** 2 + ((yy - 70) / 56) ** 2)  # 1.0 on the oval's rim
+    oval = np.clip((1.0 - edge) / 0.4, 0, 1)  # solid inside, soft over the outer 40%
     forehead = np.clip((yy - 8) / 30, 0, 1)
-    return cv2.GaussianBlur(oval * forehead, (0, 0), 3)
+    return cv2.GaussianBlur(oval * forehead, (0, 0), 4)
 
 
 MASK128 = _face_mask()
