@@ -130,6 +130,22 @@ def best_mode(caps, size, fps, sizes=SIZES):
     return size, fps
 
 
+def settle_size(cap, size_i, sizes=SIZES, min_fps=15, now=time.perf_counter):
+    """Index of the first size from size_i down that the open camera delivers at min_fps or more (and leaves it set).
+    Some cameras accept a size and then send only a frame or so a second (NVIDIA Broadcast at 1080p)."""
+    for i in range(size_i, len(sizes)):
+        w, h = map(int, sizes[i].split("x"))
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, w)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, h)
+        cap.read()  # the first frame after a mode change is slow
+        start, frames = now(), 0
+        while frames < 10 and now() - start < 1.0:
+            frames += bool(cap.read()[0])
+        if frames / max(now() - start, 1e-6) >= min_fps:
+            return i
+    return len(sizes) - 1
+
+
 # ---------- System check ----------
 def system_check(paths, providers, cameras, has_obs, faces_dir):
     """What is ready and what is missing, in plain words. Each item: name, status (ok/warn/fail/info), detail, fix."""

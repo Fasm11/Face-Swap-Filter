@@ -49,7 +49,7 @@ PHOTO_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 DEFAULTS = {
     "camera": 0,
     "face": "",
-    "size": "1920x1080",
+    "size": "1280x720",
     "fps": 24,  # output frame rate, delivered at exactly even spacing (24, 30 or 60); 24 leaves the most ms per frame for quality
     "detect_samples": 3,  # 1-3: landmark readings averaged per frame (more = steadier face, costs detector time in the background)
     "smooth_mode": True,  # swap model runs in the background; every frame still gets the face placed fresh (needed for 60 fps)
@@ -148,7 +148,7 @@ def parse_setting(spec, raw):
 
 STABLE_24 = {  # settings for the steadiest picture: even 24 fps, background swap, averaged landmarks, strong smoothing
     "fps": 24, "smooth_mode": True, "track_motion": True, "detect_samples": 3, "det_size": 480, "stabilize": True, "stability": 0.8,
-    "track_face": True, "size": "1920x1080",
+    "track_face": True, "size": "1280x720",
 }
 
 try:
@@ -862,6 +862,10 @@ class Engine:
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, w)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, h)
         cap.set(cv2.CAP_PROP_FPS, 60 if fps > 30 else 30)  # cameras rarely offer 24; we pace the output ourselves
+        settled = extras.settle_size(cap, size_i, SIZES, MIN_FPS)
+        if settled != size_i:
+            self.mode_note = f"  (camera too slow at {SIZES[size_i]}, using {SIZES[settled]})"
+            size_i = settled
         cam = self.try_open_cam(size_i, fps)  # optional: the output window works without it
         last_good, last_good_t, ticks, ms, last_status = None, 0.0, [], 0.0, 0.0
         reader = LatestFrame(cap)

@@ -109,6 +109,22 @@ def test_best_mode_falls_back_to_what_the_camera_can_do():
     assert extras.best_mode(caps, "800x600", 30) == ("1920x1080", 30)  # unknown size treated from the top
 
 
+def test_settle_size_steps_down_from_a_size_the_camera_only_trickles():
+    clock = {"t": 0.0}
+
+    class Trickle(FakeCam):
+        MODES = {(1920, 1080): 1, (1280, 720): 30}  # accepts 1080p, then sends one frame a second
+
+        def set(self, prop, value):
+            super().set(prop, value)
+            self.fps = 30
+
+    cap = Trickle(clock)
+    assert extras.settle_size(cap, 0, now=lambda: clock["t"]) == 1
+    assert (cap.w, cap.h) == (1280, 720)  # left set to the working size
+    assert extras.settle_size(cap, 1, now=lambda: clock["t"]) == 1  # a good size is kept
+
+
 # ---------- system check ----------
 def test_system_check_names_what_is_missing_and_how_to_fix_it():
     with tempfile.TemporaryDirectory() as d:
